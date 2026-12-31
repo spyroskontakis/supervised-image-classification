@@ -10,14 +10,11 @@ We trained one CNN from scratch. For the other six models, we used **VGG16**, a 
 
 ## Dataset
 
-We used **6,376 labelled images** for training and **500 unlabelled images** for the Kaggle competition. Access to the competition is restricted. You can inspect the saved scores, confusion matrices and ROC curves in this repository without a Kaggle account.
+We trained our models on **6,376 photos** labelled `pleasant` or `unpleasant`. We then predicted the labels for **500 new photos**. Kaggle compared our predictions with the correct answers.
 
-| Local path | Contents | Count |
-| --- | --- | ---: |
-| `data/train/pleasant/` | Images labelled pleasant | 3,394 |
-| `data/train/unpleasant/` | Images labelled unpleasant | 2,982 |
-| `data/test/` | Test images | 500 |
-| `data/Test-IDs.csv` | One ID and filename per test image | 500 rows |
+**Want to see the results?** Open [classification.ipynb](classification.ipynb) on GitHub to see the code, charts and results for all seven models. You only need the original Kaggle files to run the experiment again.
+
+**Want to try an example?** You can [run the demo](#run-the-demo) without a Kaggle account. One model learns to tell `happy` and `sad` faces apart using 311 public photos from CMU. Because the photos and labels differ, the demo and Kaggle scores are not directly comparable.
 
 ## Data preprocessing
 
@@ -224,9 +221,48 @@ The **random forest** classified every labelled image correctly in the report, y
 
 ## Run locally
 
-You will need the original images and test ID file. These files are excluded from this repository. Use the paths in the [dataset table](#dataset). Check that `Test-IDs.csv` has unique IDs and that every filename matches a file in `data/test/`. The notebook skips missing images but keeps their IDs, which can cause a length mismatch during export.
+### Run the demo
 
-Use **Python 3.11** and run the commands below from the repository root. The versions in [requirements.txt](requirements.txt) are a suggested environment. The saved results come from our original experiments and have not been regenerated with these versions.
+With Python 3.11 installed, download the project and open a terminal in the folder containing [demo.ipynb](demo.ipynb). Run the commands for your operating system.
+
+**macOS or Linux**
+
+```bash
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install jupyterlab numpy pillow scikit-learn
+python -m jupyter lab demo.ipynb
+```
+
+<details>
+<summary>Windows PowerShell</summary>
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install jupyterlab numpy pillow scikit-learn
+.\.venv\Scripts\python.exe -m jupyter lab demo.ipynb
+```
+
+</details>
+
+In JupyterLab, select **Run > Run All Cells**. The notebook downloads the photos, trains the model and shows how many predictions it got right.
+
+### Rerun the original experiment
+
+The original photos and `Test-IDs.csv` are not in this repository. To download them from Kaggle, you need access to the competition. [Dataset licence (CC BY-NC-ND 4.0)](https://creativecommons.org/licenses/by-nc-nd/4.0/)
+
+If you have the files, create a folder called `data` next to `classification.ipynb` and arrange the files as shown below.
+
+| Local path | Contents | Count |
+| --- | --- | ---: |
+| `data/train/pleasant/` | Images labelled pleasant | 3,394 |
+| `data/train/unpleasant/` | Images labelled unpleasant | 2,982 |
+| `data/test/` | Test images | 500 |
+| `data/Test-IDs.csv` | One ID and filename per test image | 500 rows |
+
+Check that each ID appears only once in `Test-IDs.csv` and that every filename matches a photo in `data/test/`. A missing photo leaves an ID without a prediction.
+
+With Python 3.11 installed, open a terminal in the folder containing `classification.ipynb` and run the commands below.
 
 **macOS or Linux**
 
@@ -248,15 +284,16 @@ py -3.11 -m venv .venv
 
 </details>
 
-Run the notebook from top to bottom with a fresh kernel. VGG16 downloads the ImageNet weights on first use. The full search trains hundreds of models. The VGG16 step replaces the image arrays with feature vectors, so reload the images before repeating the CNN section.
+In JupyterLab, select **Kernel > Restart Kernel and Run All Cells**. The first run downloads the pretrained VGG16 weights. The notebook tries hundreds of model settings, so this can take a long time.
 
-The notebook writes seven `predictions_submit_*.csv` files in the repository root. Running it again overwrites those files.
+- To repeat the CNN section, reload the photos first. The VGG16 step replaces them in memory with lists of numbers.
+- Each run saves seven `predictions_submit_*.csv` files in the project folder. Save a copy before running again if you want to keep earlier predictions.
+- We suggest the versions in [requirements.txt](requirements.txt). We have not repeated the full experiment with these versions.
 
 ## Authors and references
 
 [Konstantinos-Andrianos Kossyvakis](https://github.com/Mrkossy123) and [Spyridon Kontakis](https://github.com/spyroskontakis) completed this project together at the University of Ioannina in spring 2025.
 
-- [Original report in Greek](docs/classification-report.pdf) · [Results and sources](results.csv) · [Co-author’s repository](https://github.com/Mrkossy123/machine-learning-image-classification)
-- *Machine Learning* lecture slides, University of Ioannina, 2021. The CNN diagram comes from *Introduction* (slide 73). The confusion matrix and formulas come from *Classification I* (slides 40-43). The Greek text on slides 40 and 42 has been translated into English.
+### Figure credits
 
-This edition keeps the original training code and saved measurements. It uses relative paths and omits student numbers, machine-specific metadata and progress bars.
+We used the University of Ioannina’s 2021 *Machine Learning* slides for the CNN diagram (*Introduction*, slide 73) and the confusion matrix and formulas (*Classification I*, slides 40-43). We translated the Greek text on slides 40 and 42 into English.
