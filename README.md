@@ -1,8 +1,6 @@
 # Supervised Image Classification
 
-We trained seven models to classify facial images as **pleasant** or **unpleasant** for the undergraduate Machine Learning course at the University of Ioannina. Our convolutional neural network (CNN) achieved **[0.95752 F1 on Kaggle](docs/classification-report.pdf#page=45)**, the highest score among our seven submissions.
-
-[Explore the notebook](classification.ipynb) · [Compare results](#experimental-results) · [Read the report (Greek, PDF)](docs/classification-report.pdf) · [Run locally](#run-locally)
+We trained seven models to classify facial images as **pleasant** or **unpleasant**. Our convolutional neural network (CNN) achieved **0.95752 F1 on Kaggle**, the highest score among our seven submissions.
 
 ## Project overview
 
@@ -12,7 +10,7 @@ We trained one CNN from scratch. For the other six models, we used **VGG16**, a 
 
 ## Dataset
 
-The course provided **6,376 labelled images** for training and **500 unlabelled images** for the Kaggle competition. Access to the competition is restricted. You can inspect the saved scores, confusion matrices and ROC curves in this repository without a Kaggle account.
+We used **6,376 labelled images** for training and **500 unlabelled images** for the Kaggle competition. Access to the competition is restricted. You can inspect the saved scores, confusion matrices and ROC curves in this repository without a Kaggle account.
 
 | Local path | Contents | Count |
 | --- | --- | ---: |
@@ -26,7 +24,7 @@ The course provided **6,376 labelled images** for training and **500 unlabelled 
 We started with up to 200 images per class to check the code quickly. We then used the full dataset.
 
 1. **Read the label from the folder.** Every image in `pleasant/` gets the label `pleasant`. The same rule applies to `unpleasant/`.
-2. **Resize the images.** We converted each image to **50 × 50 RGB pixels** and divided the pixel values by 255 to bring them into the range 0–1.
+2. **Resize the images.** We converted each image to **50 × 50 RGB pixels** and divided the pixel values by 255 to bring them into the range 0-1.
 3. **Encode the labels.** The notebook uses 0 for pleasant and 1 for unpleasant. The competition uses the reverse order, so we switch the labels when exporting predictions.
 4. **Match each prediction to an ID.** We load the test images in the order listed in `Test-IDs.csv`. This keeps each prediction paired with the right image.
 
@@ -40,20 +38,74 @@ Read the diagram from left to right. Early layers detect simple patterns such as
 
 *Example from the introductory lecture, slide 73. The diagram illustrates how features change across layers. The network in our notebook is smaller.*
 
-Our CNN applies two sets of 3 × 3 filters, first 80 and then 85. After each set, we normalise the responses and use **max pooling** to keep the strongest response in each 2 × 2 region. We flatten the resulting maps into a list of numbers and feed it to fully connected (dense) layers. A final sigmoid gives a score between 0 and 1.
+Imagine we give our CNN a photo of someone smiling. How does it go from a grid of pixels to a prediction?
+
+1. **First convolution (80 filters)**
+
+   The CNN looks at small patches of 3 × 3 pixels at a time. During training, the 80 filters learn to pick up patterns such as edges and curves. One filter might respond to part of the outline of a lip.
+
+2. **Batch normalisation**
+
+   We adjust the scale of each filter’s responses using the images in the current training batch. This helps keep training stable.
+
+3. **Max pooling**
+
+   For each filter, we keep only the highest value in each 2 × 2 region. This reduces the amount of data while keeping the strongest response in each region.
+
+4. **Second convolution (85 filters)**
+
+   The next 85 filters combine the patterns found in the first layer. For example, several short edges and curves might form the outline of a smile. We then repeat batch normalisation and max pooling.
+
+5. **Flattening and fully connected layers**
+
+   We turn the remaining values into a single list of numbers. The fully connected (dense) layers learn which combinations of features help distinguish the two classes.
+
+6. **Final prediction (sigmoid)**
+
+   The sigmoid function gives us a score between 0 and 1. In our notebook, a score of **0.5 or below** means `pleasant`, and a score **above 0.5** means `unpleasant`.
 
 ### Learning from VGG16 features
 
-We removed VGG16’s original classification layers and kept its weights fixed. **Global average pooling** takes the average of each feature map. This gives us 512 numbers per image. Each of the six classifiers below uses those same numbers.
+#### What is VGG16?
+
+VGG16 is a convolutional neural network (CNN) developed by the Visual Geometry Group at the University of Oxford. The version we used was trained on more than one million images from the ImageNet dataset.
+
+During training, VGG16 learned to recognise visual patterns such as edges, shapes and textures. We reused that knowledge to extract features from our photos of faces. This is a form of **transfer learning**.
+
+Let’s use the same photo of someone smiling to see how this works.
+
+1. **Start with a pretrained network**
+
+   We loaded VGG16 with the weights it learned on ImageNet. These weights are the numbers that determine which patterns each filter responds to.
+
+2. **Keep the layers that find patterns**
+
+   We removed the final classification layers of VGG16, which were originally designed to classify images into 1,000 different ImageNet categories. We kept the remaining weights fixed and used the network only to extract features from our images.
+
+3. **Turn the photo into 512 numbers**
+
+   Our 50 × 50 photo has three colour values per pixel, or 7,500 numbers in total. VGG16 produces 512 feature maps, each showing how strongly a filter responds to the image. **Global average pooling** takes the average of each map. That gives us one number per map, or **512 features per photo**.
+
+4. **Train six classifiers separately**
+
+   For each training photo, we gave all six classifiers the same 512 numbers and the correct label, `pleasant` or `unpleasant`. This let us compare how each classifier used the same information.
+
+5. **Make a prediction for a new photo**
+
+   Imagine the smiling face is a new photo. We pass it through VGG16 and give each classifier the resulting 512 numbers. For example, our KNN model looks for the 15 most similar training photos. If 10 are labelled `pleasant` and 5 are labelled `unpleasant`, KNN predicts `pleasant`.
+
+**How does each classifier decide?**
+
+The examples below use the settings selected in our saved notebook.
 
 | Classifier | How it makes a prediction |
 | --- | --- |
-| K-nearest neighbours (KNN) | Finds the most similar training images and lets their labels vote. |
-| Support vector machine (SVM) | Looks for a boundary that leaves as much space as possible between the two classes. |
-| Random forest | Combines the predictions of many decision trees. Each tree asks a series of questions about the features. |
-| Bagged linear SVM | Trains linear SVMs on different samples of the data and averages their class probabilities. |
-| Shallow multilayer perceptron (MLP) | Uses one hidden layer to combine the features. |
-| Deep MLP | Uses two to four hidden layers to learn more complex combinations of features. |
+| **K-nearest neighbours (KNN)** | Compares the 512 numbers with those of the training photos. The most common label among the 15 closest matches wins. |
+| **Support vector machine (SVM)** | Learns a boundary between the two groups of photos. The side the new photo falls on determines its label. |
+| **Random forest** | Each of 50 decision trees asks a series of questions, such as whether a feature is above a certain value. The forest averages the trees’ estimates and chooses the more likely label. |
+| **Bagged linear SVM** | We train 13 linear SVMs on different samples of the training photos. Each estimates how likely the two labels are. We average those estimates and choose the more likely label. |
+| **Shallow multilayer perceptron (MLP)** | One hidden layer learns which features are useful together. The output layer uses those combinations to predict the label. |
+| **Deep MLP** | The first hidden layer combines the original features. A second hidden layer combines those results before the network predicts the label. |
 
 ## Hyperparameter tuning
 
@@ -82,7 +134,7 @@ We trained the CNN and both MLPs for seven epochs per fit. Each hidden dense lay
 
 ## Evaluation
 
-The [course instructions](docs/classification-report.pdf#page=55) also asked us to evaluate the models on all the labelled images. This helps us understand the mistakes each model made on familiar examples. Kaggle scored our predictions on a separate set of test images.
+We also evaluated the models on all the labelled images. This helps us understand the mistakes each model made on familiar examples. Kaggle scored our predictions on a separate set of test images.
 
 ### Reading a confusion matrix
 
@@ -101,10 +153,10 @@ Here is the CNN example from [page 44 of the report](docs/classification-report.
 
 ### What the numbers mean
 
-- **Accuracy** — How many images did the CNN classify correctly? It got 6,204 of 6,376 right (**97.30%**).
-- **Precision** — Of the 3,050 images it called unpleasant, 2,930 actually were (**96.07%**).
-- **Recall** — Of the 2,982 images labelled unpleasant in the dataset, it identified 2,930 (**98.26%**).
-- **F1** — The harmonic mean of precision and recall gives **0.9715** for the unpleasant class. The CNN's **weighted F1 of 0.9730** combines both classes, giving each a weight proportional to its number of images.
+- **Accuracy** - How many images did the CNN classify correctly? It got 6,204 of 6,376 right (**97.30%**).
+- **Precision** - Of the 3,050 images it called unpleasant, 2,930 actually were (**96.07%**).
+- **Recall** - Of the 2,982 images labelled unpleasant in the dataset, it identified 2,930 (**98.26%**).
+- **F1** - The harmonic mean of precision and recall gives **0.9715** for the unpleasant class. The CNN's **weighted F1 of 0.9730** combines both classes, giving each a weight proportional to its number of images.
 
 <details>
 <summary>See the formulas for accuracy, precision, recall and F1</summary>
@@ -165,16 +217,16 @@ The **random forest** classified every labelled image correctly in the report, y
 
 - Use the same F1 definition for all models and report the mean and spread across all five folds. Fix the training seeds as well as the fold split.
 - Refit the CNN on all labelled images after tuning. The original loop keeps the model from the last fold of the chosen settings, which may differ from the highest-scoring fold.
-- Check the input scale for VGG16. The notebook applies ImageNet preprocessing to pixels already scaled to 0–1.
+- Check the input scale for VGG16. The notebook applies ImageNet preprocessing to pixels already scaled to 0-1.
 - Compare SGD and Adam separately in the deep MLP. The original loop reuses `optimizer_type` from the shallow MLP, so it uses Adam on both passes when the cells run in order.
 
 </details>
 
 ## Run locally
 
-You will need the original course images and test ID file. These files are excluded from this repository. Use the paths in the [dataset table](#dataset). Check that `Test-IDs.csv` has unique IDs and that every filename matches a file in `data/test/`. The notebook skips missing images but keeps their IDs, which can cause a length mismatch during export.
+You will need the original images and test ID file. These files are excluded from this repository. Use the paths in the [dataset table](#dataset). Check that `Test-IDs.csv` has unique IDs and that every filename matches a file in `data/test/`. The notebook skips missing images but keeps their IDs, which can cause a length mismatch during export.
 
-Use **Python 3.11** and run the commands below from the repository root. The versions in [requirements.txt](requirements.txt) are a suggested environment. The saved results come from the original coursework and have not been regenerated with these versions.
+Use **Python 3.11** and run the commands below from the repository root. The versions in [requirements.txt](requirements.txt) are a suggested environment. The saved results come from our original experiments and have not been regenerated with these versions.
 
 **macOS or Linux**
 
@@ -202,9 +254,9 @@ The notebook writes seven `predictions_submit_*.csv` files in the repository roo
 
 ## Authors and references
 
-[Konstantinos-Andrianos Kossyvakis](https://github.com/Mrkossy123) and [Spyridon Kontakis](https://github.com/spyroskontakis) completed this project together for **Machine Learning (MYE 002)** at the University of Ioannina, spring 2025.
+[Konstantinos-Andrianos Kossyvakis](https://github.com/Mrkossy123) and [Spyridon Kontakis](https://github.com/spyroskontakis) completed this project together at the University of Ioannina in spring 2025.
 
 - [Original report in Greek](docs/classification-report.pdf) · [Results and sources](results.csv) · [Co-author’s repository](https://github.com/Mrkossy123/machine-learning-image-classification)
-- K. Blekas, *Machine Learning*, University of Ioannina, 2021. The CNN diagram comes from *Introduction* (slide 73). The confusion matrix and formulas come from *Classification I* (slides 40–43). The Greek text on slides 40 and 42 has been translated into English.
+- *Machine Learning* lecture slides, University of Ioannina, 2021. The CNN diagram comes from *Introduction* (slide 73). The confusion matrix and formulas come from *Classification I* (slides 40-43). The Greek text on slides 40 and 42 has been translated into English.
 
 This edition keeps the original training code and saved measurements. It uses relative paths and omits student numbers, machine-specific metadata and progress bars.
