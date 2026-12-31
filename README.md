@@ -12,7 +12,9 @@ We trained one CNN from scratch. For the other six models, we used **VGG16**, a 
 
 We trained our models on **6,376 photos** labelled `pleasant` or `unpleasant`. We then predicted the labels for **500 new photos**. Kaggle compared our predictions with the correct answers.
 
-**Want to see the results?** Open [classification.ipynb](classification.ipynb) on GitHub to see the code, charts and results for all seven models. You only need the original Kaggle files to run the experiment again.
+**Want to see the results?** Open [classification.ipynb](classification.ipynb) on GitHub to see the code, charts and results for all seven models. You only need the original photos and `Test-IDs.csv` if you want to run the experiment again.
+
+**Want to use the dataset?** Access to the original Kaggle dataset is restricted. We chose to leave the photos out of this repository because they’re protected by copyright. Feel free to [contact me](https://github.com/spyroskontakis) if you have questions about access. [Dataset licence (CC BY-NC-ND 4.0)](https://creativecommons.org/licenses/by-nc-nd/4.0/)
 
 **Want to try an example?** You can [run the demo](#run-the-demo) without a Kaggle account. One model learns to tell `happy` and `sad` faces apart using 311 public photos from CMU. Because the photos and labels differ, the demo and Kaggle scores are not directly comparable.
 
@@ -249,9 +251,7 @@ In JupyterLab, select **Run > Run All Cells**. The notebook downloads the photos
 
 ### Rerun the original experiment
 
-The original photos and `Test-IDs.csv` are not in this repository. To download them from Kaggle, you need access to the competition. [Dataset licence (CC BY-NC-ND 4.0)](https://creativecommons.org/licenses/by-nc-nd/4.0/)
-
-If you have the files, create a folder called `data` next to `classification.ipynb` and arrange the files as shown below.
+Create a folder called `data` next to `classification.ipynb` and arrange the files as shown below.
 
 | Local path | Contents | Count |
 | --- | --- | ---: |
@@ -292,7 +292,9 @@ In JupyterLab, select **Kernel > Restart Kernel and Run All Cells**. The first r
 
 ## Authors and references
 
-[Konstantinos-Andrianos Kossyvakis](https://github.com/Mrkossy123) and [Spyridon Kontakis](https://github.com/spyroskontakis) completed this project together at the University of Ioannina in spring 2025.
+We completed this project together at the University of Ioannina in spring 2025.
+
+[Konstantinos-Andrianos Kossyvakis](https://github.com/Mrkossy123) and [Spyridon Kontakis](https://github.com/spyroskontakis)
 
 ### Figure credits
 
