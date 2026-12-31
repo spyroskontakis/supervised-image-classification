@@ -1,0 +1,8 @@
+model,features,metric,peak_validation_fold_f1
+CNN,RGB,weighted_f1,0.9130
+KNN,VGG16,weighted_f1,0.7255
+SVM,VGG16,weighted_f1,0.6989
+Random forest,VGG16,weighted_f1,0.7492
+Bagged linear SVM,VGG16,weighted_f1,0.6910
+Shallow MLP,VGG16,binary_f1,0.6733
+Deep MLP,VGG16,binary_f1,0.6833

@@ -1,0 +1,9 @@
+.venv/
+data/
+.ipynb_checkpoints/
+predictions_submit_*.csv
+__pycache__/
+.env
+.DS_Store
+*.keras
+*.h5
