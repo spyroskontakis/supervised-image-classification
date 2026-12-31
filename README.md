@@ -1,6 +1,8 @@
 # Supervised Image Classification
 
-Can a model predict whether a photo of a face carries the label **pleasant** or **unpleasant**? We trained seven models to predict these two labels and compared their predictions on Kaggle. The **convolutional neural network (CNN)** achieved the highest Kaggle F1 score, **0.95752**. F1 measures how well a model balances missed cases and false alarms.
+In the [University of Ioannina machine learning competition on Kaggle](https://www.kaggle.com/competitions/machine-learning-undergraduate-course-cse-uoi-gr/overview), the task was to predict one of two labels for each face image in the test set, **pleasant** or **unpleasant**.
+
+Kaggle ranked submissions by **F1 score**, which balances precision and recall. We compared seven models. Our **convolutional neural network (CNN)** earned the highest score among our submissions, **0.95752**.
 
 [Explore the notebook](classification.ipynb) · [Read the full report (Greek, PDF)](docs/classification-report.pdf) · [Compare the results](#5-results-and-conclusions) · [Run the project](#run-locally)
 
@@ -15,7 +17,7 @@ We compared two ways of learning from the same labelled images.
 
 During development, we used up to 200 images per class to check the code quickly. For the final experiments, we used all 6,376 labelled images.
 
-1. We read the label from each image's folder, either `pleasant` or `unpleasant`.
+1. The training images were organised into two folders, `pleasant` and `unpleasant`. We used the folder name as the label for every image inside it.
 2. We resized each colour image to **50 × 50 pixels** and divided its pixel values by 255 to put them on a scale from 0 to 1.
 3. We converted the labels to numbers so the models could use them.
 4. For the unlabelled test images, we read the IDs and filenames from `Test-IDs.csv`. This let us match each prediction to the correct image when submitting to Kaggle.
@@ -24,7 +26,15 @@ During development, we used up to 200 images per class to check the code quickly
 
 ### Learning from pixels
 
-The **CNN** first looks at small areas of an image. Early layers can detect simple patterns such as edges. Later layers combine them into more complex patterns before the network predicts a class. We varied the number of final layers, how many units were randomly switched off during training (*dropout*), and how many images the network processed at once (*batch size*).
+Read the diagram from left to right. Early layers pick up simple patterns such as edges. Deeper layers combine these patterns into a more detailed description of the face. The coloured maps show where different filters respond to the image.
+
+![A face passes through a series of feature maps, from local details on the left to a compact representation on the right.](docs/figures/cnn-features.png)
+
+*Example from the introductory lecture, slide 73. The diagram illustrates how features change across layers. The network in our notebook is smaller.*
+
+Our **CNN** starts with a 50 × 50 colour image. It applies two rounds of 3 × 3 filters followed by 2 × 2 max pooling. Pooling keeps the strongest response in each small region. The network then flattens the maps into a single list of numbers and uses fully connected layers to predict the label.
+
+We varied the number of fully connected layers, the fraction of units switched off at random during training (*dropout*), and the number of images processed at once (*batch size*).
 
 ### Learning from VGG16 features
 
@@ -41,13 +51,52 @@ We loaded VGG16 without its original classification layers and averaged each fea
 
 ## 4. Evaluating the models
 
+The [competition instructions reproduced on page 55 of our report](docs/classification-report.pdf#page=55) also asked us to evaluate each model on the training set. We calculated **accuracy**, **precision** and **recall**, built a **confusion matrix** and plotted a **ROC curve** to see how the model’s predictions changed with the decision threshold.
+
 We used **five-fold cross-validation** to try different settings. We split the training images into five groups, trained on four and checked predictions on the fifth. We repeated this until each group had served as the validation set once.
 
-Our main measure was **F1**, which balances two questions. When the model predicts a class, how often is it right (*precision*)? Of all the images that belong to that class, how many does it find (*recall*)?
+### Reading a confusion matrix
 
-We also checked overall accuracy, used confusion matrices to see which labels the models mixed up, and plotted ROC curves to see how predictions changed as we adjusted the decision threshold.
+Read across a row to see what happened to images with the same true label. The diagonal cells count correct predictions. The other two cells show which mistakes the model made.
 
-Finally, we exported one CSV file per model and submitted the predictions to Kaggle for scoring on unlabelled test images.
+<img src="docs/figures/confusion-matrix.png" alt="Rows show actual classes and columns show predictions. True negatives and true positives lie on the diagonal. False positives are at the top right and false negatives at the bottom left." width="560">
+
+*Classification I, slide 40. Each column groups images that received the same prediction.*
+
+Here is the CNN output from [page 44 of the report](docs/classification-report.pdf#page=44), evaluated on the full labelled dataset. The table follows the notebook’s `LabelEncoder` and the printed matrix. Here `pleasant` is 0 and `unpleasant` is 1. The accompanying report text uses the reverse label order.
+
+| Actual label | Predicted pleasant | Predicted unpleasant |
+| --- | ---: | ---: |
+| Pleasant | **3,274** (TN) | 120 (FP) |
+| Unpleasant | 52 (FN) | **2,930** (TP) |
+
+### What the scores tell us
+
+- **Accuracy** — How many images did the CNN classify correctly? It got 6,204 of 6,376 right (**97.30%**).
+- **Precision** — Of the 3,050 images it called unpleasant, 2,930 actually were (**96.07%**).
+- **Recall** — Of the 2,982 images labelled unpleasant in the dataset, it identified 2,930 (**98.26%**).
+- **F1** — The harmonic mean of precision and recall gives **0.9715** for the unpleasant class. The CNN's **weighted F1 of 0.9730** combines both classes, giving each a weight proportional to its number of images.
+
+<details>
+<summary>See the formulas for accuracy, precision, recall and F1</summary>
+
+#### Accuracy
+
+<img src="docs/figures/accuracy.png" alt="Accuracy equals the number of true positives plus true negatives divided by the total number of images." width="340">
+
+#### Precision and recall
+
+<img src="docs/figures/precision-recall.png" alt="Precision is TP divided by TP plus FP. Recall is TP divided by TP plus FN." width="680">
+
+#### F1 for one class
+
+<img src="docs/figures/f1-score.png" alt="F1 equals twice the product of precision and recall divided by their sum." width="410">
+
+</details>
+
+### Submitting predictions to Kaggle
+
+For each model, we submitted a CSV file with one row per test image. The `ID` column identifies the image and `LABEL` contains the prediction. The submission format uses **1 for pleasant** and **0 for unpleasant**, so we reversed the notebook’s internal labels before export.
 
 ## 5. Results and conclusions
 
@@ -97,8 +146,10 @@ Before running the notebook, check that each test ID is unique and every filenam
 
 Run the notebook in order with a fresh kernel. VGG16 downloads ImageNet weights on first use. Full parameter searches can be expensive. The notebook overwrites the image arrays with feature vectors midway through the run. Restart before repeating the CNN section.
 
-The seven `predictions_submit_*.csv` files use the course submission mapping (pleasant = 1, unpleasant = 0), the reverse of the internal alphabetical label encoding.
+The notebook writes one `predictions_submit_*.csv` file per model.
 
 ## Credits and provenance
 
 Joint coursework by **Konstantinos-Andrianos Kossyvakis** and **Spyridon Kontakis**. This edition uses relative data paths and removes student numbers, saved outputs and machine-specific metadata. The comparison table uses the original course report. The validation CSV uses the saved notebook outputs. The experiment has not been rerun for this edition.
+
+**Lecture figures.** K. Blekas, *Machine Learning* (MYE 002), University of Ioannina, 2021. The feature diagram comes from *Introduction* (slide 73). The confusion matrix and metric formulas come from *Classification I* (slides 40–43). The Greek text in slides 40 and 42 has been translated into English.
