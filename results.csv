@@ -1,8 +1,8 @@
-model,features,metric,peak_validation_fold_f1
-CNN,RGB,weighted_f1,0.9130
-KNN,VGG16,weighted_f1,0.7255
-SVM,VGG16,weighted_f1,0.6989
-Random forest,VGG16,weighted_f1,0.7492
-Bagged linear SVM,VGG16,weighted_f1,0.6910
-Shallow MLP,VGG16,binary_f1,0.6733
-Deep MLP,VGG16,binary_f1,0.6833
+model,features,metric,peak_validation_fold_f1,notebook_full_data_f1,report_full_data_f1,kaggle_submission_f1,kaggle_summary_f1,submission_page
+CNN,RGB,weighted_f1,0.9130,0.8304,0.9730,0.95752,0.95752,45
+KNN,VGG16,weighted_f1,0.7255,0.7466,0.7466,0.71532,0.71532,47
+SVM,VGG16,weighted_f1,0.6989,0.6835,0.6834,0.80442,0.80442,49
+Random forest,VGG16,weighted_f1,0.7492,0.9992,1.0000,0.78966,0.78966,50
+Bagged linear SVM,VGG16,weighted_f1,0.6910,0.6826,0.6835,0.77857,0.77857,52
+Shallow MLP,VGG16,binary_f1,0.6733,0.0617,0.6632,0.69491,0.69491,53
+Deep MLP,VGG16,binary_f1,0.6833,0.6341,0.6544,0.66425,0.66898,55
